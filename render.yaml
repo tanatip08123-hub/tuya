@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: tuya-smart-dashboard
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: CLOUD_ONLY
+        value: "true"
+      - key: TUYA_API_REGION
+        value: us
+      - key: TUYA_API_KEY
+        sync: false
+      - key: TUYA_API_SECRET
+        sync: false
+      - key: TUYA_API_DEVICE_ID
+        sync: false
+      - key: DASHBOARD_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true

@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Tuya Smart Home</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --bg-elevated: #171a23;
+      --card: #1c202c;
+      --card-hover: #222736;
+      --card-on: linear-gradient(145deg, #1d2b28 0%, #17212b 100%);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f3f5f8;
+      --muted: #939db2;
+      --accent: #ff6b2b;
+      --accent-soft: rgba(255, 107, 43, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.15);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.15);
+      --radius: 18px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, rgba(255, 107, 43, 0.09), transparent 36%),
+                  radial-gradient(circle at top left, rgba(16, 185, 129, 0.08), transparent 32%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 18px 60px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ff7a33, #ff4b2b);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      box-shadow: 0 8px 20px rgba(255, 107, 43, 0.3);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.28rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .ws-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .ws-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      transition: background 0.25s;
+    }
+    .ws-dot.connected { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .ws-dot.offline { background: var(--red); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.16s ease;
+    }
+    .btn:hover { background: var(--card-hover); border-color: rgba(255,255,255,0.16); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .btn-primary {
+      background: linear-gradient(135deg, #ff7a33, #ff552b);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(255, 107, 43, 0.28);
+    }
+    .btn-primary:hover { filter: brightness(1.06); background: linear-gradient(135deg, #ff7a33, #ff552b); }
+
+    /* Stats */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
+    .stat-value.green { color: var(--green); }
+    .stat-value.blue { color: var(--blue); }
+    .stat-value.accent { color: var(--accent); }
+
+    /* Controls / Filter Bar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { color: var(--text); border-color: rgba(255,255,255,0.18); }
+    .chip.active {
+      background: var(--accent-soft);
+      color: #ff9461;
+      border-color: rgba(255, 107, 43, 0.45);
+    }
+    .search-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      min-width: 220px;
+      outline: none;
+    }
+    .search-box:focus { border-color: rgba(255, 107, 43, 0.5); }
+
+    /* Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 158px;
+    }
+    .card:hover {
+      background: var(--card-hover);
+      border-color: rgba(255, 255, 255, 0.16);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+    .card.is-on {
+      background: var(--card-on);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dev-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      transition: all 0.18s ease;
+    }
+    .card.is-on .dev-icon {
+      background: var(--green-soft);
+      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.35);
+    }
+
+    .power-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.18s ease;
+    }
+    .power-btn:hover { background: rgba(255, 255, 255, 0.12); color: var(--text); }
+    .power-btn.on {
+      background: var(--green);
+      border-color: var(--green);
+      color: #06281c;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.45);
+    }
+
+    .card-mid { margin: 14px 0 10px; }
+    .dev-name {
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dev-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gang-pills {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .gang-pill {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      border-radius: 9px;
+      padding: 6px 0;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .gang-pill:hover { border-color: rgba(255,255,255,0.25); color: var(--text); }
+    .gang-pill.on {
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .mini-metrics {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .mini-metric {
+      font-size: 0.76rem;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.05);
+      color: #dce2ee;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+    .badge-local { background: var(--green-soft); color: #6ee7b7; }
+    .badge-cloud { background: var(--blue-soft); color: #7dd3fc; }
+    .badge-offline { background: rgba(255,255,255,0.08); color: var(--muted); }
+    .badge-checking { background: var(--amber-soft); color: #fcd34d; }
+    .state-text { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .card.is-on .state-text { color: #6ee7b7; }
+
+    /* Empty State */
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 60px 20px;
+      background: var(--bg-elevated);
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+    }
+    .empty-icon { font-size: 46px; margin-bottom: 12px; }
+    .empty h3 { margin: 0 0 6px; font-size: 1.15rem; }
+    .empty p { margin: 0 0 18px; color: var(--muted); font-size: 0.92rem; }
+
+    /* Modal / Drawer */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .modal-title { margin: 0; font-size: 1.25rem; font-weight: 700; }
+    .modal-sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .close-btn {
+      border: none;
+      background: rgba(255,255,255,0.07);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 18px;
+    }
+    .close-btn:hover { background: rgba(255,255,255,0.14); }
+
+    .big-toggle {
+      width: 100%;
+      padding: 22px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.18s;
+      margin-bottom: 14px;
+    }
+    .big-toggle.on {
+      background: var(--card-on);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .big-toggle-label { font-size: 1.08rem; font-weight: 700; }
+    .big-toggle-state { font-size: 0.84rem; color: var(--muted); margin-top: 2px; }
+    .big-toggle.on .big-toggle-state { color: #6ee7b7; }
+
+    .switch-ui {
+      width: 54px;
+      height: 30px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      position: relative;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .switch-ui::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s;
+    }
+    .switch-ui.on { background: var(--green); }
+    .switch-ui.on::after { transform: translateX(24px); }
+
+    .gang-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .gang-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: all 0.16s;
+    }
+    .gang-card.on {
+      background: var(--card-on);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .gang-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+    }
+
+    .meter-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .meter-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .meter-label { font-size: 0.78rem; color: var(--muted); }
+    .meter-val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+    .slider-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .dp-list {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .dp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-size: 0.85rem;
+    }
+    .dp-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: #cbd5e1; }
+    .dp-val { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--muted); }
+
+    details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-top: 10px;
+      user-select: none;
+    }
+    .err-banner {
+      background: var(--red-soft);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+    }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: rgba(255, 107, 43, 0.55); }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 100;
+    }
+    .toast {
+      background: #232836;
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      box-shadow: var(--shadow);
+      animation: slideIn 0.2s ease;
+      max-width: 340px;
+    }
+    .toast.ok { border-color: rgba(16, 185, 129, 0.45); }
+    .toast.err { border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <h1>My Tuya Smart Home</h1>
+          <div class="ws-pill">
+            <span id="wsDot" class="ws-dot"></span>
+            <span id="wsText">กำลังเชื่อมต่อ Real-time...</span>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnScan">📡 สแกนวงแลน</button>
+        <button class="btn btn-primary" id="btnSync">🔄 ซิงค์จาก Cloud</button>
+        <button class="btn" id="btnSettings">⚙️ ตั้งค่า API</button>
+        <button class="btn" id="btnLogout" style="display:none;">🚪 ออก</button>
+      </div>
+    </header>
+
+    <section class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">อุปกรณ์ทั้งหมด</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">กำลังเปิดอยู่</div>
+        <div class="stat-value accent" id="statOn">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Local LAN (เร็ว)</div>
+        <div class="stat-value green" id="statLocal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cloud Mode</div>
+        <div class="stat-value blue" id="statCloud">0</div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="chips" id="filterChips">
+        <button class="chip active" data-cat="all">ทั้งหมด</button>
+        <button class="chip" data-cat="switch">สวิตช์</button>
+        <button class="chip" data-cat="dlq">เบรคเกอร์ / มิเตอร์</button>
+        <button class="chip" data-cat="dj">หลอดไฟ</button>
+        <button class="chip" data-cat="other">อื่น ๆ</button>
+      </div>
+      <input id="searchInput" class="search-box" type="search" placeholder="🔍 ค้นหาชื่ออุปกรณ์..." />
+    </section>
+
+    <main id="deviceGrid" class="grid"></main>
+  </div>
+
+  <!-- Device Detail Modal -->
+  <div id="deviceModal" class="backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title" id="modalName">Device</h2>
+          <div class="modal-sub" id="modalSub"></div>
+        </div>
+        <button class="close-btn" id="closeDeviceModal" aria-label="Close">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">⚙️ ตั้งค่า Tuya Cloud API</h2>
+          <div class="modal-sub">ข้อมูลจะถูกเก็บไว้ในเครื่องคุณเท่านั้น (config.json)</div>
+        </div>
+        <button class="close-btn" id="closeSettingsModal" aria-label="Close">✕</button>
+      </div>
+      <form id="settingsForm">
+        <div class="form-group">
+          <label>API Key (Access ID)</label>
+          <input id="cfgKey" required placeholder="กรอก Access ID จาก Tuya IoT Platform" />
+        </div>
+        <div class="form-group">
+          <label>API Secret (Access Secret)</label>
+          <input id="cfgSecret" type="password" placeholder="เว้นว่างไว้ถ้าไม่ต้องการเปลี่ยน" />
+        </div>
+        <div class="form-group">
+          <label>Region</label>
+          <select id="cfgRegion">
+            <option value="us">us (Western America)</option>
+            <option value="eu">eu (Central Europe)</option>
+            <option value="cn">cn (China)</option>
+            <option value="in">in (India)</option>
+            <option value="sg">sg (Singapore)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Device ID (ตัวอย่างอุปกรณ์ 1 ตัวสำหรับดึงรายการ)</label>
+          <input id="cfgDevId" placeholder="ebxxxxxxxxxxxxxxxx" />
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
+          <button type="button" class="btn" id="cancelSettings">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกการตั้งค่า</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Login Modal (shown only when DASHBOARD_PASSWORD is set) -->
+  <div id="loginModal" class="backdrop" role="dialog" aria-modal="true" style="z-index: 80;">
+    <div class="modal" style="max-width: 380px;">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">🔐 เข้าสู่ระบบ</h2>
+          <div class="modal-sub">กรุณากรอกรหัสผ่านเพื่อควบคุมอุปกรณ์</div>
+        </div>
+      </div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>รหัสผ่าน</label>
+          <input id="loginPassword" type="password" required placeholder="กรอกรหัสผ่าน Dashboard" autocomplete="current-password" />
+        </div>
+        <div id="loginErr" class="err-banner" style="display:none;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;">เข้าสู่ระบบ</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    const state = {
+      devices: new Map(),
+      filter: "all",
+      search: "",
+      activeDeviceId: null,
+      ws: null,
+      reconnectTimer: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function toast(msg, type = "ok") {
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      $("toastWrap").appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function getCategoryGroup(dev) {
+      const cat = (dev.category || "").toLowerCase();
+      if (cat === "dlq") return "dlq";
+      if (cat === "dj" || cat === "dd") return "dj";
+      if (cat === "kg" || cat === "tdq" || cat === "cz" || cat === "pc") return "switch";
+      return "other";
+    }
+
+    function getDeviceIcon(dev) {
+      const g = getCategoryGroup(dev);
+      if (g === "dlq") return "⚡";
+      if (g === "dj") return "💡";
+      if (g === "switch") return "🔌";
+      return "📟";
+    }
+
+    function getSwitchChannels(dev) {
+      const status = dev.status || {};
+      const keys = Object.keys(status)
+        .filter((k) => /^switch_\d+$/.test(k))
+        .sort((a, b) => Number(a.split("_")[1]) - Number(b.split("_")[1]));
+      if (keys.length > 0) return keys;
+      if ("switch_led" in status || dev.category === "dj") return ["switch_led"];
+      if ("switch" in status) return ["switch"];
+      return ["switch_1"];
+    }
+
+    function isDeviceOn(dev) {
+      const status = dev.status || {};
+      const channels = getSwitchChannels(dev);
+      if (channels.some((c) => Boolean(status[c]))) return true;
+      if (dev.dps && dev.dps["1"] === true) return true;
+      if (dev.category === "dj" && dev.dps && dev.dps["20"] === true) return true;
+      return false;
+    }
+
+    function getMeterValues(dev) {
+      const s = dev.status || {};
+      const d = dev.dps || {};
+      const vRaw = s.cur_voltage ?? d["20"] ?? 0;
+      const aRaw = s.cur_current ?? d["18"] ?? 0;
+      const wRaw = s.cur_power ?? d["19"] ?? 0;
+      const kwhRaw = s.add_ele ?? d["17"] ?? 0;
+      return {
+        v: Number(vRaw) / 10,
+        a: Number(aRaw) / 1000,
+        w: Number(wRaw) / 10,
+        kwh: Number(kwhRaw) / 100,
+      };
+    }
+
+    function modeBadgeHtml(mode) {
+      const m = mode || "Checking";
+      if (m === "Local") return `<span class="badge badge-local">● LOCAL</span>`;
+      if (m === "Cloud") return `<span class="badge badge-cloud">☁ CLOUD</span>`;
+      if (m === "Offline") return `<span class="badge badge-offline">○ OFFLINE</span>`;
+      return `<span class="badge badge-checking">◌ CHECKING</span>`;
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...opts,
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || `HTTP ${res.status}`);
+      }
+      return res.json();
+    }
+
+    async function sendCommand(devId, { dp_id = null, code = null, value }) {
+      try {
+        const res = await api(`/api/devices/${encodeURIComponent(devId)}/command`, {
+          method: "POST",
+          body: JSON.stringify({ dp_id, code, value }),
+        });
+        if (!res.ok) {
+          toast(`สั่งงานไม่สำเร็จ: ${res.error || "Unknown error"}`, "err");
+        }
+      } catch (e) {
+        toast(`เกิดข้อผิดพลาด: ${e.message}`, "err");
+      }
+    }
+
+    function updateStats() {
+      const list = Array.from(state.devices.values());
+      $("statTotal").textContent = list.length;
+      $("statOn").textContent = list.filter(isDeviceOn).length;
+      $("statLocal").textContent = list.filter((d) => d.mode === "Local").length;
+      $("statCloud").textContent = list.filter((d) => d.mode === "Cloud").length;
+    }
+
+    function renderGrid() {
+      updateStats();
+      const grid = $("deviceGrid");
+      const q = state.search.trim().toLowerCase();
+      const list = Array.from(state.devices.values()).filter((d) => {
+        if (state.filter !== "all" && getCategoryGroup(d) !== state.filter) return false;
+        if (q && !`${d.name} ${d.product_name} ${d.category}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (list.length === 0) {
+        if (state.devices.size === 0) {
+          grid.innerHTML = `
+            <div class="empty">
+              <div class="empty-icon">🏠</div>
+              <h3>ยังไม่มีรายการอุปกรณ์ในระบบ</h3>
+              <p>กดปุ่ม "ซิงค์จาก Cloud" เพื่อดึงอุปกรณ์ทั้งหมดจากบัญชี Tuya ของคุณ</p>
+              <button class="btn btn-primary" onclick="doSync()">🔄 ซิงค์จาก Cloud ตอนนี้</button>
+            </div>`;
+        } else {
+          grid.innerHTML = `
+            <div class="empty">
+              <div class="empty-icon">🔍</div>
+              <h3>ไม่พบอุปกรณ์ที่ตรงกับเงื่อนไข</h3>
+              <p>ลองเปลี่ยนหมวดหมู่หรือคำค้นหา</p>
+            </div>`;
+        }
+        return;
+      }
+
+      grid.innerHTML = list.map((dev) => {
+        const on = isDeviceOn(dev);
+        const channels = getSwitchChannels(dev);
+        const isMulti = channels.length > 1;
+        const meterHtml = dev.category === "dlq" ? (() => {
+          const m = getMeterValues(dev);
+          return `<div class="mini-metrics">
+            <span class="mini-metric">${m.v.toFixed(1)} V</span>
+            <span class="mini-metric">${m.w.toFixed(1)} W</span>
+            <span class="mini-metric">${m.a.toFixed(2)} A</span>
+          </div>`;
+        })() : "";
+
+        const gangHtml = isMulti ? `<div class="gang-pills">
+          ${channels.map((c, idx) => {
+            const cOn = Boolean((dev.status || {})[c]);
+            return `<button class="gang-pill ${cOn ? "on" : ""}" data-quick-dev="${escapeHtml(dev.id)}" data-quick-code="${escapeHtml(c)}" data-quick-val="${!cOn}">CH ${idx + 1}</button>`;
+          }).join("")}
+        </div>` : "";
+
+        const primaryCode = channels[0];
+        const primaryOn = Boolean((dev.status || {})[primaryCode]);
+
+        return `
+          <div class="card ${on ? "is-on" : ""}" data-open-dev="${escapeHtml(dev.id)}">
+            <div>
+              <div class="card-top">
+                <div class="dev-icon">${getDeviceIcon(dev)}</div>
+                ${!isMulti ? `<button class="power-btn ${primaryOn ? "on" : ""}" title="เปิด/ปิด" data-quick-dev="${escapeHtml(dev.id)}" data-quick-code="${escapeHtml(primaryCode)}" data-quick-val="${!primaryOn}">⏻</button>` : ""}
+              </div>
+              <div class="card-mid">
+                <div class="dev-name">${escapeHtml(dev.name)}</div>
+                <div class="dev-sub">${escapeHtml(dev.product_name || dev.category || "Tuya Device")}</div>
+                ${meterHtml}
+                ${gangHtml}
+              </div>
+            </div>
+            <div class="card-foot">
+              ${modeBadgeHtml(dev.mode)}
+              <span class="state-text">${on ? "เปิดอยู่" : "ปิดอยู่"}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openDeviceModal(devId) {
+      state.activeDeviceId = devId;
+      $("deviceModal").classList.add("open");
+      renderDeviceModal();
+    }
+
+    function closeDeviceModal() {
+      state.activeDeviceId = null;
+      $("deviceModal").classList.remove("open");
+    }
+
+    let brightTimer = null;
+    function scheduleBrightness(devId, val) {
+      const label = $("brightLabel");
+      if (label) label.textContent = `${Math.round(val / 10)}%`;
+      clearTimeout(brightTimer);
+      brightTimer = setTimeout(() => {
+        sendCommand(devId, { dp_id: 22, code: "bright_value_v2", value: Number(val) });
+      }, 180);
+    }
+
+    function renderDeviceModal() {
+      if (!state.activeDeviceId) return;
+      const dev = state.devices.get(state.activeDeviceId);
+      if (!dev) return;
+
+      $("modalName").textContent = `${getDeviceIcon(dev)} ${dev.name}`;
+      $("modalSub").innerHTML = `${escapeHtml(dev.product_name || dev.category || "Device")} • <code>${escapeHtml(dev.id)}</code> ${dev.ip ? `• ${escapeHtml(dev.ip)}` : ""} ${modeBadgeHtml(dev.mode)}`;
+
+      const status = dev.status || {};
+      const channels = getSwitchChannels(dev);
+      const parts = [];
+
+      if (dev.last_error) {
+        parts.push(`<div class="err-banner">⚠️ ${escapeHtml(dev.last_error)}</div>`);
+      }
+
+      if (channels.length > 1) {
+        parts.push(`<div class="gang-grid">
+          ${channels.map((c, idx) => {
+            const cOn = Boolean(status[c]);
+            return `
+              <div class="gang-card ${cOn ? "on" : ""}" onclick='sendCommand(${JSON.stringify(dev.id)}, {code: ${JSON.stringify(c)}, value: ${!cOn}})'>
+                <div class="gang-card-head">
+                  <span>ปุ่มที่ ${idx + 1}</span>
+                  <div class="switch-ui ${cOn ? "on" : ""}"></div>
+                </div>
+                <div style="font-size:0.82rem; color:${cOn ? "#6ee7b7" : "var(--muted)"}">${cOn ? "กำลังเปิด (ON)" : "ปิดอยู่ (OFF)"}</div>
+              </div>`;
+          }).join("")}
+        </div>`);
+      } else {
+        const c = channels[0];
+        const cOn = Boolean(status[c]);
+        parts.push(`
+          <button class="big-toggle ${cOn ? "on" : ""}" onclick='sendCommand(${JSON.stringify(dev.id)}, {code: ${JSON.stringify(c)}, value: ${!cOn}})'>
+            <div style="text-align:left;">
+              <div class="big-toggle-label">${dev.category === "dlq" ? "เมนเบรคเกอร์" : "สวิตช์หลัก"}</div>
+              <div class="big-toggle-state">${cOn ? "กำลังเปิดใช้งาน (ON)" : "ปิดอยู่ (OFF)"}</div>
+            </div>
+            <div class="switch-ui ${cOn ? "on" : ""}"></div>
+          </button>
+        `);
+      }
+
+      if (dev.category === "dlq") {
+        const m = getMeterValues(dev);
+        parts.push(`
+          <div class="meter-grid">
+            <div class="meter-card"><div class="meter-label">แรงดันไฟ (Voltage)</div><div class="meter-val">${m.v.toFixed(1)} V</div></div>
+            <div class="meter-card"><div class="meter-label">กระแสไฟ (Current)</div><div class="meter-val">${m.a.toFixed(3)} A</div></div>
+            <div class="meter-card"><div class="meter-label">กำลังไฟฟ้า (Power)</div><div class="meter-val">${m.w.toFixed(1)} W</div></div>
+            <div class="meter-card"><div class="meter-label">พลังงานสะสม (Energy)</div><div class="meter-val">${m.kwh.toFixed(2)} kWh</div></div>
+          </div>
+        `);
+      }
+
+      if (dev.category === "dj" || "bright_value_v2" in status) {
+        const bright = Number(status.bright_value_v2 ?? (dev.dps || {})["22"] ?? 500);
+        parts.push(`
+          <div class="slider-wrap">
+            <div class="slider-head">
+              <span>☀️ ความสว่าง</span>
+              <span id="brightLabel">${Math.round(bright / 10)}%</span>
+            </div>
+            <input type="range" min="10" max="1000" value="${bright}" oninput='scheduleBrightness(${JSON.stringify(dev.id)}, this.value)' />
+          </div>
+        `);
+      }
+
+      // Raw DP / Status Inspector
+      const statusEntries = Object.entries(status);
+      if (statusEntries.length > 0) {
+        parts.push(`
+          <details>
+            <summary>ดูสถานะ DP / Code ทั้งหมด (${statusEntries.length})</summary>
+            <div class="dp-list">
+              ${statusEntries.map(([k, v]) => {
+                if (typeof v === "boolean" && !channels.includes(k)) {
+                  return `<div class="dp-row">
+                    <span class="dp-code">${escapeHtml(k)}</span>
+                    <button class="gang-pill ${v ? "on" : ""}" style="flex:0 0 76px;" onclick='sendCommand(${JSON.stringify(dev.id)}, {code: ${JSON.stringify(k)}, value: ${!v}})'>${v ? "ON" : "OFF"}</button>
+                  </div>`;
+                }
+                return `<div class="dp-row"><span class="dp-code">${escapeHtml(k)}</span><span class="dp-val">${escapeHtml(JSON.stringify(v))}</span></div>`;
+              }).join("")}
+            </div>
+          </details>
+        `);
+      }
+
+      $("modalBody").innerHTML = parts.join("");
+    }
+
+    async function doSync() {
+      const btn = $("btnSync");
+      btn.disabled = true;
+      btn.textContent = "⏳ กำลังซิงค์...";
+      try {
+        const res = await api("/api/sync", { method: "POST" });
+        if (res.ok) {
+          toast(`ซิงค์สำเร็จ! พบ ${res.count} อุปกรณ์`, "ok");
+          if (Array.isArray(res.devices)) {
+            state.devices.clear();
+            res.devices.forEach((d) => state.devices.set(d.id, d));
+            renderGrid();
+          }
+        } else {
+          toast(`ซิงค์ล้มเหลว: ${res.error}`, "err");
+        }
+      } catch (e) {
+        toast(`ซิงค์ล้มเหลว: ${e.message}`, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔄 ซิงค์จาก Cloud";
+      }
+    }
+
+    async function doScan() {
+      const btn = $("btnScan");
+      btn.disabled = true;
+      btn.textContent = "⏳ กำลังสแกน...";
+      try {
+        const res = await api("/api/scan", { method: "POST" });
+        if (res.ok) {
+          toast(`สแกนวงแลนเสร็จสิ้น พบ ${res.count} อุปกรณ์`, "ok");
+        } else {
+          toast(`สแกนไม่สำเร็จ: ${res.error}`, "err");
+        }
+      } catch (e) {
+        toast(`สแกนไม่สำเร็จ: ${e.message}`, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📡 สแกนวงแลน";
+      }
+    }
+
+    async function openSettings() {
+      try {
+        const cfg = await api("/api/config");
+        $("cfgKey").value = cfg.api_key || "";
+        $("cfgSecret").value = "";
+        $("cfgSecret").placeholder = cfg.has_secret ? `บันทึกไว้แล้ว (${cfg.api_secret_masked})` : "กรอก Access Secret";
+        $("cfgRegion").value = cfg.api_region || "us";
+        $("cfgDevId").value = cfg.api_device_id || "";
+        $("settingsModal").classList.add("open");
+      } catch (e) {
+        toast(`โหลดการตั้งค่าไม่สำเร็จ: ${e.message}`, "err");
+      }
+    }
+
+    function connectWebSocket() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+      state.ws = ws;
+
+      ws.onopen = () => {
+        $("wsDot").className = "ws-dot connected";
+        $("wsText").textContent = "เชื่อมต่อ Real-time แล้ว (WebSocket)";
+      };
+
+      ws.onmessage = (evt) => {
+        try {
+          const msg = JSON.parse(evt.data);
+          if (msg.type === "snapshot" && Array.isArray(msg.devices)) {
+            state.devices.clear();
+            msg.devices.forEach((d) => state.devices.set(d.id, d));
+            renderGrid();
+            if (state.activeDeviceId) renderDeviceModal();
+          } else if (msg.type === "device_update" && msg.device) {
+            state.devices.set(msg.device.id, msg.device);
+            renderGrid();
+            if (state.activeDeviceId === msg.device.id) renderDeviceModal();
+          }
+        } catch (e) {
+          console.error("WS parse error", e);
+        }
+      };
+
+      ws.onclose = () => {
+        $("wsDot").className = "ws-dot offline";
+        $("wsText").textContent = "หลุดการเชื่อมต่อ กำลังต่อใหม่...";
+        clearTimeout(state.reconnectTimer);
+        state.reconnectTimer = setTimeout(connectWebSocket, 2500);
+      };
+
+      ws.onerror = () => ws.close();
+    }
+
+    // Event Delegation
+    $("deviceGrid").addEventListener("click", (e) => {
+      const quick = e.target.closest("[data-quick-dev]");
+      if (quick) {
+        e.stopPropagation();
+        sendCommand(quick.dataset.quickDev, {
+          code: quick.dataset.quickCode,
+          value: quick.dataset.quickVal === "true",
+        });
+        return;
+      }
+      const card = e.target.closest("[data-open-dev]");
+      if (card) openDeviceModal(card.dataset.openDev);
+    });
+
+    $("filterChips").addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+      if (!chip) return;
+      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      state.filter = chip.dataset.cat;
+      renderGrid();
+    });
+
+    $("searchInput").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderGrid();
+    });
+
+    $("btnSync").addEventListener("click", doSync);
+    $("btnScan").addEventListener("click", doScan);
+    $("btnSettings").addEventListener("click", openSettings);
+    $("closeDeviceModal").addEventListener("click", closeDeviceModal);
+    $("deviceModal").addEventListener("click", (e) => { if (e.target === $("deviceModal")) closeDeviceModal(); });
+    $("closeSettingsModal").addEventListener("click", () => $("settingsModal").classList.remove("open"));
+    $("cancelSettings").addEventListener("click", () => $("settingsModal").classList.remove("open"));
+    $("settingsModal").addEventListener("click", (e) => { if (e.target === $("settingsModal")) $("settingsModal").classList.remove("open"); });
+
+    $("settingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/config", {
+          method: "POST",
+          body: JSON.stringify({
+            api_key: $("cfgKey").value.trim(),
+            api_secret: $("cfgSecret").value.trim(),
+            api_region: $("cfgRegion").value,
+            api_device_id: $("cfgDevId").value.trim(),
+          }),
+        });
+        $("settingsModal").classList.remove("open");
+        toast("บันทึกการตั้งค่า Tuya Cloud API แล้ว", "ok");
+      } catch (err) {
+        toast(`บันทึกไม่สำเร็จ: ${err.message}`, "err");
+      }
+    });
+
+    $("btnLogout").addEventListener("click", async () => {
+      await api("/api/auth/logout", { method: "POST" });
+      if (state.ws) state.ws.close();
+      state.devices.clear();
+      renderGrid();
+      $("loginModal").classList.add("open");
+      $("loginPassword").value = "";
+      $("loginPassword").focus();
+    });
+
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("loginErr").style.display = "none";
+      try {
+        await api("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ password: $("loginPassword").value }),
+        });
+        $("loginModal").classList.remove("open");
+        $("btnLogout").style.display = "inline-flex";
+        await startApp();
+      } catch (err) {
+        $("loginErr").textContent = "รหัสผ่านไม่ถูกต้อง";
+        $("loginErr").style.display = "block";
+      }
+    });
+
+    async function startApp() {
+      try {
+        const res = await api("/api/devices");
+        state.devices.clear();
+        (res.devices || []).forEach((d) => state.devices.set(d.id, d));
+        renderGrid();
+      } catch (e) {
+        console.warn("Initial load error", e);
+      }
+      connectWebSocket();
+    }
+
+    // Initial boot
+    (async () => {
+      try {
+        const auth = await api("/api/auth/status");
+        if (auth.cloud_only) {
+          $("btnScan").style.display = "none";
+        }
+        if (auth.auth_required && !auth.authenticated) {
+          $("loginModal").classList.add("open");
+          setTimeout(() => $("loginPassword").focus(), 100);
+          return;
+        }
+        if (auth.auth_required && auth.authenticated) {
+          $("btnLogout").style.display = "inline-flex";
+        }
+      } catch (e) {
+        console.warn("Auth status check failed", e);
+      }
+      await startApp();
+    })();
+  </script>
+</body>
+</html>
